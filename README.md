@@ -27,6 +27,24 @@ python scripts/verify-artifacts.py    # hash-check against manifests/EXPECTED_CH
 Archives land in `artifacts/nov08/` (gitignored) and are not edited. Verified
 values: MD5/SHA-1 per the Satoshi Nakamoto Institute catalogue.
 
+## Run the tests
+
+From the repository root, install the test dependencies in a virtual environment and
+run the suite with Python 3.9–3.13:
+
+```bash
+python3 -m venv ../pre-genesis-test-env
+. ../pre-genesis-test-env/bin/activate
+python -m pip install -r requirements-test.txt
+make test
+```
+
+In an activated environment on Windows or any system without Make, run
+`python -m pytest -q tests` from the repository root. The tests validate the
+checksum registry and its artifact URLs without downloading the archives.
+GitHub Actions runs the same suite on Python 3.9–3.13 for pull requests and
+pushes to `main`.
+
 ## What the November source shows
 
 Read directly from the hash‑verified pre‑release (`inventory/`, and the cross‑edition
