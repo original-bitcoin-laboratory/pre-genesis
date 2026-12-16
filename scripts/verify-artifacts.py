@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify canonical archive bytes and emit a local SHA-256 manifest."""
+"""Verify canonical archive bytes and emit a local SHA-256 manifest on success."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import hashlib
 import json
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Final
 
 ROOT: Final = Path(__file__).resolve().parent.parent
@@ -47,16 +48,20 @@ def main() -> int:
 
         local_sha256.append((digest(path, "sha256"), relative.as_posix()))
 
-    LOCAL_MANIFEST.write_text(
-        "".join(f"{value}  {path}\n" for value, path in sorted(local_sha256)),
-        encoding="utf-8",
-    )
-
     if failures:
         print("\nVerification failed:", file=sys.stderr)
         for failure in failures:
             print(f"- {failure}", file=sys.stderr)
         return 1
+
+    # Stage the manifest on the same filesystem for an atomic replacement.
+    with TemporaryDirectory(dir=LOCAL_MANIFEST.parent) as directory:
+        staged = Path(directory) / LOCAL_MANIFEST.name
+        staged.write_text(
+            "".join(f"{value}  {path}\n" for value, path in sorted(local_sha256)),
+            encoding="utf-8",
+        )
+        staged.replace(LOCAL_MANIFEST)
 
     print(f"\nAll registered checksums passed. Wrote {LOCAL_MANIFEST.relative_to(ROOT)}")
     return 0

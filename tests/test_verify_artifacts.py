@@ -1,0 +1,76 @@
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+VERIFIER = Path(__file__).resolve().parents[1] / "scripts" / "verify-artifacts.py"
+MANIFEST = Path("manifests/LOCAL_SHA256SUMS")
+
+
+@pytest.fixture
+def verification_repo(tmp_path):
+    (tmp_path / "scripts").mkdir()
+    shutil.copyfile(VERIFIER, tmp_path / "scripts" / VERIFIER.name)
+    (tmp_path / "manifests").mkdir()
+
+    hashes = []
+    for name, contents in {"first.bin": b"first archive", "second.bin": b"second archive"}.items():
+        (tmp_path / name).write_bytes(contents)
+        hashes.append((hashlib.sha256(contents).hexdigest(), name))
+
+    registry = {
+        "artifacts": [
+            {"path": name, "expected": {"sha256": checksum}}
+            for checksum, name in hashes
+        ]
+    }
+    (tmp_path / "manifests/EXPECTED_CHECKSUMS.json").write_text(json.dumps(registry), encoding="utf-8")
+    expected_manifest = "".join(f"{checksum}  {name}\n" for checksum, name in sorted(hashes))
+    return tmp_path, expected_manifest
+
+
+def run_verifier(root):
+    return subprocess.run(
+        [sys.executable, str(root / "scripts" / VERIFIER.name)],
+        cwd=root,
+        capture_output=True,
+        encoding="utf-8",
+    )
+
+
+@pytest.mark.parametrize("failure", ["MISSING", "MISMATCH"])
+@pytest.mark.parametrize("has_manifest", [False, True])
+def test_failed_verification_preserves_manifest(verification_repo, failure, has_manifest):
+    root, expected_manifest = verification_repo
+    manifest = root / MANIFEST
+    if has_manifest:
+        manifest.write_text(expected_manifest, encoding="utf-8")
+    before = manifest.read_bytes() if has_manifest else None
+
+    archive = root / "second.bin"
+    if failure == "MISSING":
+        archive.unlink()
+    else:
+        archive.write_bytes(b"changed archive")
+
+    result = run_verifier(root)
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert f"{failure} second.bin" in result.stderr
+    after = manifest.read_bytes() if manifest.exists() else None
+    assert after == before
+
+
+def test_successful_verification_refreshes_manifest(verification_repo):
+    root, expected_manifest = verification_repo
+    manifest = root / MANIFEST
+    manifest.write_text("previous manifest\n", encoding="utf-8")
+
+    result = run_verifier(root)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert manifest.read_text(encoding="utf-8") == expected_manifest
