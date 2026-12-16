@@ -29,8 +29,12 @@ def main() -> int:
     if not tree.is_dir():
         parser.error(f"not a directory: {tree}")
 
+    # A previous manifest may already exist inside the tree being inventoried.
+    output = args.output.resolve()
     entries = []
-    for path in sorted(p for p in tree.rglob("*") if p.is_file()):
+    for path in sorted(tree.rglob("*")):
+        if not path.is_file() or path.resolve() == output:
+            continue
         entries.append(
             {
                 "path": path.relative_to(tree).as_posix(),

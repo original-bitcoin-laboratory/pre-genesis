@@ -1,0 +1,42 @@
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+
+INVENTORY_SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "inventory-tree.py"
+
+
+@pytest.mark.parametrize("output_inside_tree", [True, False], ids=["inside", "outside"])
+def test_inventory_excludes_its_own_output(tmp_path, output_inside_tree):
+    tree = tmp_path / "extracted"
+    source = tree / "docs" / "inventory.json"
+    source.parent.mkdir(parents=True)
+    contents = b'{"from": "source archive"}\n'
+    source.write_bytes(contents)
+    output_parent = tree if output_inside_tree else tmp_path
+    output = output_parent / "inventory.json"
+    command = [
+        sys.executable, str(INVENTORY_SCRIPT), tree.name,
+        "--output", str(output.relative_to(tmp_path)),
+    ]
+
+    manifests = []
+    for _ in range(2):
+        subprocess.run(command, cwd=tmp_path, check=True, capture_output=True, timeout=15)
+        manifests.append(output.read_bytes())
+
+    assert manifests[0] == manifests[1]
+    assert json.loads(manifests[1]) == {
+        "schema": 1,
+        "root": "extracted",
+        "file_count": 1,
+        "files": [{
+            "path": "docs/inventory.json",
+            "size": len(contents),
+            "sha256": hashlib.sha256(contents).hexdigest(),
+        }],
+    }
