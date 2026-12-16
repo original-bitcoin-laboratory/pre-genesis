@@ -73,4 +73,5 @@ def test_successful_verification_refreshes_manifest(verification_repo):
     result = run_verifier(root)
 
     assert result.returncode == 0, result.stdout + result.stderr
-    assert manifest.read_text(encoding="utf-8") == expected_manifest
+    # Bytes, not text: read_text would turn CRLF back into LF and hide the line endings.
+    assert manifest.read_bytes() == expected_manifest.encode("utf-8")

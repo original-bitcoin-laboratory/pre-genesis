@@ -60,6 +60,7 @@ def main() -> int:
         staged.write_text(
             "".join(f"{value}  {path}\n" for value, path in sorted(local_sha256)),
             encoding="utf-8",
+            newline="\n",  # LF on every platform: sha256sum -c reads a CR as part of the filename
         )
         staged.replace(LOCAL_MANIFEST)
 
