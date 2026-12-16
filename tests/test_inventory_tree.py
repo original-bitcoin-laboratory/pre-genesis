@@ -30,6 +30,7 @@ def test_inventory_excludes_its_own_output(tmp_path, output_inside_tree):
         manifests.append(output.read_bytes())
 
     assert manifests[0] == manifests[1]
+    assert b"\r" not in manifests[1]  # LF on every platform
     assert json.loads(manifests[1]) == {
         "schema": 1,
         "root": "extracted",

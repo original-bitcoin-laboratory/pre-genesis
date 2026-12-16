@@ -45,7 +45,8 @@ def main() -> int:
 
     payload = {"schema": 1, "root": tree.name, "file_count": len(entries), "files": entries}
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    # LF on every platform, so the manifest's bytes do not depend on where it was generated.
+    args.output.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {args.output} ({len(entries)} files)")
     return 0
 
