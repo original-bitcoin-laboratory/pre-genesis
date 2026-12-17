@@ -16,8 +16,8 @@
 | `bitcoin-nov08.rar` | OK | OK |
 | `bitcoin-nov08.tgz` | OK | OK |
 
-`provenance/*.md` match `manifests/PROVENANCE_SHA256SUMS`. Verified bytes live under
-`artifacts/nov08/` (gitignored, not edited). Per-file hashes of the extracted
+`provenance/*.md` match `manifests/PROVENANCE_SHA256SUMS`. The verified archives are
+tracked in `artifacts/nov08/`. Per-file hashes of the extracted
 tree are recorded in `manifests/SOURCE_MANIFEST.json` (the source bytes themselves
 stay local under `extracted/`).
 

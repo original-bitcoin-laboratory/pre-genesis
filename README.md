@@ -19,13 +19,16 @@ the sibling `genesis` repo, Bitcoin v0.1.0).
 
 ## Quick start
 
+The checkout includes both November 2008 archives in `artifacts/nov08/`. Verify
+them against `manifests/EXPECTED_CHECKSUMS.json`.
+
 ```bash
-./scripts/fetch-artifacts.sh          # pull the nov08 archive and its SNI-compressed companion (Nakamoto Institute CDN)
-python scripts/verify-artifacts.py    # hash-check against manifests/EXPECTED_CHECKSUMS.json
+python scripts/verify-artifacts.py
 ```
 
-Archives land in `artifacts/nov08/` (gitignored) and are not edited. Verified
-values: MD5/SHA-1 per the Satoshi Nakamoto Institute catalogue.
+If an archive is missing, run `make fetch` to download it from the Satoshi
+Nakamoto Institute CDN, then verify it. The registry includes MD5 and SHA-1
+from the institute's catalogue and the laboratory's SHA-256.
 
 ## Run the tests
 
@@ -78,7 +81,7 @@ provenance/   whitepaper + provenance sources
 manifests/    expected checksums + generated manifests
 profiles/     frozen OBL-NOV08 profile
 scripts/      acquisition / verification / inventory tooling
-artifacts/    acquired archive bytes (gitignored)
+artifacts/    tracked November 2008 archives
 derivatives/  reserved; the NOV08-X derivative lives in the genesis repository
 ```
 
