@@ -12,9 +12,10 @@ archive extracted at `extracted/`).
 
 ## What the snapshot contains
 
-Four files, 5,005 lines: `main.cpp`, `main.h`, `node.cpp`, `node.h`. That is the entire
-preview as preserved — there is no build system beyond a header reference, and no crypto,
-script, database, or UI unit.
+The preview contains four C++ source files totaling 5,005 lines (`main.cpp`,
+`main.h`, `node.cpp`, and `node.h`) and a `readme.txt` note. The archive has no
+build files or separate crypto, script, database, or UI units.
+[Preserved November archive](../artifacts/nov08/bitcoin-nov08.tgz)
 
 ## Why it can't compile
 
