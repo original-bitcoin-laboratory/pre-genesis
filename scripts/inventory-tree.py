@@ -32,7 +32,8 @@ def main() -> int:
     # A previous manifest may already exist inside the tree being inventoried.
     output = args.output.resolve()
     entries = []
-    for path in sorted(tree.rglob("*")):
+    # Compare path components as strings to keep the same order on every platform.
+    for path in sorted(tree.rglob("*"), key=lambda path: path.parts):
         if not path.is_file() or path.resolve() == output:
             continue
         entries.append(

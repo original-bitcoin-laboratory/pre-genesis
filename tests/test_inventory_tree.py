@@ -41,3 +41,21 @@ def test_inventory_excludes_its_own_output(tmp_path, output_inside_tree):
             "sha256": hashlib.sha256(contents).hexdigest(),
         }],
     }
+
+
+def test_inventory_uses_case_sensitive_path_component_order(tmp_path):
+    tree = tmp_path / "extracted"
+    expected = ["Z.txt", "a.txt", "docs/Z.txt", "docs/a.txt", "docs-notes.txt"]
+    for relative in reversed(expected):
+        source = tree / relative
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_bytes(relative.encode("utf-8"))
+
+    output = tmp_path / "inventory.json"
+    subprocess.run(
+        [sys.executable, str(INVENTORY_SCRIPT), str(tree), "--output", str(output)],
+        check=True, capture_output=True, timeout=15,
+    )
+
+    entries = json.loads(output.read_text(encoding="utf-8"))["files"]
+    assert [entry["path"] for entry in entries] == expected
