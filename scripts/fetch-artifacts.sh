@@ -9,7 +9,7 @@ command -v curl >/dev/null 2>&1 || {
   exit 1
 }
 
-fetch() {
+fetch() (
   local url="$1"
   local output="$2"
   mkdir -p "$(dirname "$output")"
@@ -17,11 +17,14 @@ fetch() {
     echo "exists: $output"
     return
   fi
+  local staging
+  staging="$(mktemp -d "${output}.part.XXXXXX")"
+  trap 'rm -f -- "$staging/archive"; rmdir -- "$staging"' EXIT
   echo "fetch:  $url"
   curl --fail --location --proto '=https' --tlsv1.2 \
-    --output "$output.part" "$url"
-  mv "$output.part" "$output"
-}
+    --output "$staging/archive" "$url"
+  mv -- "$staging/archive" "$output"
+)
 
 # OBL-NOV08 - November 15, 2008 pre-release source witness
 fetch "https://cdn.nakamotoinstitute.org/code/bitcoin-nov08.rar" \

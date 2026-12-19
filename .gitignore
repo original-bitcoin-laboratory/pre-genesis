@@ -6,6 +6,7 @@
 /artifacts/**/*.tar.gz
 /artifacts/**/*.zip
 /artifacts/**/*.part
+/artifacts/**/*.part.*
 
 # Extracted original trees remain local until licensing/provenance policy is finalized.
 /extracted/
