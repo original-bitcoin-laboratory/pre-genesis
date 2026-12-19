@@ -30,6 +30,9 @@ If an archive is missing, run `make fetch` to download it from the Satoshi
 Nakamoto Institute CDN, then verify it. The registry includes MD5 and SHA-1
 from the institute's catalogue and the laboratory's SHA-256.
 
+To extract the verified source and reproduce the compiler result, follow the
+[build reconstruction instructions](docs/BUILD_RECONSTRUCTION.md#reproduce-from-a-fresh-checkout).
+
 ## Run the tests
 
 From the repository root, install the test dependencies in a virtual environment and

@@ -59,4 +59,4 @@ units plus a runnable `bitcoin.exe`.)
 ## Release 2 — build reconstruction (complete)
 
 - [x] Standalone build attempted and shown impossible (`headers.h` absent; Script, key and bignum
-  units absent) → `docs/BUILD_RECONSTRUCTION.md`, reproducible with `bash scripts/build-reconstruction.sh`.
+  units absent) → [build reconstruction instructions](BUILD_RECONSTRUCTION.md#reproduce-from-a-fresh-checkout).

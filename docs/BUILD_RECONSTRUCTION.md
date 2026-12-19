@@ -7,8 +7,21 @@ Roadmap R2 asks for "the maximum executable reconstruction possible for NOV08." 
 snapshot the answer is sharp and verifiable: **zero, standalone** — it cannot even begin to
 compile from its own files, for a more basic reason than any toolchain-version lock.
 
-Reproduce: `bash scripts/build-reconstruction.sh` (needs a C++ compiler and the R0-verified
-archive extracted at `extracted/`).
+## Reproduce from a fresh checkout
+
+Run these commands from the repository root in Bash on Linux or WSL. You need Python 3, `tar`,
+and a C++ compiler (`g++` by default).
+
+```bash
+python3 scripts/verify-artifacts.py &&
+  mkdir extracted &&
+  tar -xzf artifacts/nov08/bitcoin-nov08.tgz -C extracted &&
+  bash scripts/build-reconstruction.sh
+```
+
+The commands create `extracted/` after the archive checks pass. If you already have the
+verified source extracted there, run `bash scripts/build-reconstruction.sh` directly.
+The script exits successfully when the compiler reports the expected missing `headers.h`.
 
 ## What the snapshot contains
 
