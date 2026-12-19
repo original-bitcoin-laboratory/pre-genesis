@@ -1,5 +1,6 @@
 import hashlib
 import json
+import shlex
 import shutil
 import subprocess
 import sys
@@ -75,3 +76,24 @@ def test_successful_verification_refreshes_manifest(verification_repo):
     assert result.returncode == 0, result.stdout + result.stderr
     # Bytes, not text: read_text would turn CRLF back into LF and hide the line endings.
     assert manifest.read_bytes() == expected_manifest.encode("utf-8")
+
+
+@pytest.mark.skipif(sys.platform == "win32" or not shutil.which("make"), reason="requires Make on Unix")
+def test_make_verify_uses_configured_python(verification_repo):
+    root, expected_manifest = verification_repo
+    shutil.copyfile(VERIFIER.parent.parent / "Makefile", root / "Makefile")
+    interpreter = root / "selected-python"
+    interpreter.write_text(
+        f'#!/bin/sh\n: > selected-python-ran\nexec {shlex.quote(sys.executable)} "$@"\n',
+        encoding="utf-8",
+    )
+    interpreter.chmod(0o755)
+
+    result = subprocess.run(
+        ["make", "verify", "PYTHON=./selected-python"], cwd=root,
+        capture_output=True, encoding="utf-8", timeout=15,
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (root / "selected-python-ran").is_file()
+    assert (root / MANIFEST).read_bytes() == expected_manifest.encode("utf-8")

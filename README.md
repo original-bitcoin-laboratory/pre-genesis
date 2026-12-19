@@ -26,6 +26,9 @@ them against `manifests/EXPECTED_CHECKSUMS.json`.
 python scripts/verify-artifacts.py
 ```
 
+`make verify` runs the same check. Set `PYTHON` to select the interpreter for
+both `make verify` and `make test`.
+
 If an archive is missing, run `make fetch` to download it from the Satoshi
 Nakamoto Institute CDN, then verify it. The registry includes MD5 and SHA-1
 from the institute's catalogue and the laboratory's SHA-256.
