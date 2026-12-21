@@ -12,18 +12,22 @@ command -v curl >/dev/null 2>&1 || {
 fetch() (
   local url="$1"
   local output="$2"
-  mkdir -p "$(dirname "$output")"
+  local parent
+  parent="$(dirname "$output")"
+  mkdir -p "$parent"
   if [[ -f "$output" ]]; then
     echo "exists: $output"
     return
   fi
   local staging
   staging="$(mktemp -d "${output}.part.XXXXXX")"
-  trap 'rm -f -- "$staging/archive"; rmdir -- "$staging"' EXIT
+  local staged="$staging/${output##*/}"
+  trap 'rm -f -- "$staged"; rmdir -- "$staging"' EXIT
   echo "fetch:  $url"
   curl --fail --location --proto '=https' --tlsv1.2 \
-    --output "$staging/archive" "$url"
-  mv -- "$staging/archive" "$output"
+    --output "$staged" "$url"
+  # Move by basename so a directory at the archive path fails the rename.
+  mv -- "$staged" "$parent/"
 )
 
 # OBL-NOV08 - November 15, 2008 pre-release source witness
