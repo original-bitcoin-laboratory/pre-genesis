@@ -37,6 +37,7 @@ def test_make_fetch_uses_checked_out_archives(tmp_path):
     [
         ("overlap", 0, {b"first-complete", b"second-complete"}),
         ("failure", 18, set()),
+        ("directory", None, set()),
     ],
 )
 def test_fetch_staging_keeps_only_complete_downloads(tmp_path, mode, status, downloads):
@@ -44,6 +45,7 @@ def test_fetch_staging_keeps_only_complete_downloads(tmp_path, mode, status, dow
     scripts = repo / "scripts"
     scripts.mkdir(parents=True)
     shutil.copy2(ROOT / "scripts" / "fetch-artifacts.sh", scripts)
+    occupied_output = repo / "artifacts/nov08/bitcoin-nov08.rar"
     curl = tmp_path / "curl"
     curl.write_text(
         """#!/bin/sh
@@ -53,6 +55,11 @@ target=$2
 if [ "$DOWNLOAD_MODE" = failure ]; then
     printf partial > "$target"
     exit 18
+fi
+if [ "$DOWNLOAD_MODE" = directory ]; then
+    mkdir -p "$OCCUPIED_OUTPUT"
+    printf complete > "$target"
+    exit 0
 fi
 if [ "${FETCH_NESTED:-}" = yes ]; then
     printf second-complete > "$target"
@@ -72,13 +79,22 @@ fi
     result = subprocess.run(
         ["bash", "scripts/fetch-artifacts.sh"],
         cwd=repo,
-        env={**os.environ, "PATH": f"{tmp_path}{os.pathsep}{path}", "DOWNLOAD_MODE": mode},
+        env={
+            **os.environ,
+            "PATH": f"{tmp_path}{os.pathsep}{path}",
+            "DOWNLOAD_MODE": mode,
+            "OCCUPIED_OUTPUT": str(occupied_output),
+        },
         capture_output=True,
         text=True,
         timeout=15,
     )
 
-    assert result.returncode == status, result.stdout + result.stderr
+    if status is None:
+        assert result.returncode != 0, result.stdout + result.stderr
+        assert occupied_output.is_dir()
+    else:
+        assert result.returncode == status, result.stdout + result.stderr
     artifacts = repo / "artifacts"
     assert not list(artifacts.rglob("*.part.*"))
     files = [file for file in artifacts.rglob("*") if file.is_file()]
