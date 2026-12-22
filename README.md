@@ -38,8 +38,10 @@ To extract the verified source and reproduce the compiler result, follow the
 
 ## Run the tests
 
-From the repository root, install the test dependencies in a virtual environment and
-run the suite with Python 3.10–3.13:
+From the repository root, use Python 3.10–3.13 to create a virtual environment and
+install the test dependencies.
+
+**Bash on Linux, macOS, or WSL**
 
 ```bash
 python3 -m venv ../pre-genesis-test-env
@@ -48,11 +50,22 @@ python -m pip install -r requirements-test.txt
 make test
 ```
 
-In an activated environment on Windows or any system without Make, run
-`python -m pytest -q tests` from the repository root. The tests validate the
-checksum registry and its artifact URLs without downloading the archives.
-GitHub Actions runs the same suite on Python 3.10–3.13 for pull requests and
-pushes to `main`.
+If Make is unavailable, run `python -m pytest -q tests` in the activated environment.
+
+**Windows PowerShell**
+
+```powershell
+python -m venv ..\pre-genesis-test-env
+..\pre-genesis-test-env\Scripts\python.exe -m pip install -r requirements-test.txt
+..\pre-genesis-test-env\Scripts\python.exe -m pytest -q tests
+```
+
+Native Windows runs skip tests that require Bash or Make on Unix. Run the Bash
+commands in WSL to include those tests.
+
+The tests validate the checksum registry and its artifact URLs without downloading
+the archives. GitHub Actions runs the same suite on Python 3.10–3.13 for pull
+requests and pushes to `main`.
 
 ## What the November source shows
 
