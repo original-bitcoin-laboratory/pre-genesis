@@ -6,6 +6,20 @@ symbol names are read directly from the extracted, hash-verified source
 
 Evidence prefix: **NOV08-SOURCE** (visible in the November pre-release witness).
 
+## Reproduce the file manifest
+
+[Verify and extract the November archive](../docs/BUILD_RECONSTRUCTION.md#reproduce-from-a-fresh-checkout)
+into `extracted/`. Run both commands from the repository root in Bash.
+
+```bash
+python3 scripts/inventory-tree.py extracted --output extracted/source-manifest.json &&
+  cmp manifests/SOURCE_MANIFEST.json extracted/source-manifest.json
+```
+
+`cmp` exits successfully when the generated JSON matches the committed manifest
+byte for byte. The generated copy stays in `extracted/`, and the inventory script
+excludes that copy when run again.
+
 ## The whole tree — 4 source units + readme (5,005 lines)
 
 | File | lines | Key classes | Role |

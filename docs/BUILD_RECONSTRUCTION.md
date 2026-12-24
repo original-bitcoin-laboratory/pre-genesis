@@ -23,6 +23,9 @@ The commands create `extracted/` after the archive checks pass. If you already h
 verified source extracted there, run `bash scripts/build-reconstruction.sh` directly.
 The script exits successfully when the compiler reports the expected missing `headers.h`.
 
+After extraction, you can also
+[regenerate the file manifest and compare it with the committed copy](../inventory/SOURCE_INVENTORY.md#reproduce-the-file-manifest).
+
 ## What the snapshot contains
 
 The preview contains four C++ source files totaling 5,005 lines (`main.cpp`,
