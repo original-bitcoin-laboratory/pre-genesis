@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -59,3 +60,31 @@ def test_inventory_uses_case_sensitive_path_component_order(tmp_path):
 
     entries = json.loads(output.read_text(encoding="utf-8"))["files"]
     assert [entry["path"] for entry in entries] == expected
+
+
+@pytest.mark.skipif(os.name != "posix", reason="requires POSIX directory permissions")
+def test_inventory_leaves_the_manifest_untouched_when_a_directory_is_unreadable(tmp_path):
+    tree = tmp_path / "extracted"
+    restricted = tree / "restricted"
+    restricted.mkdir(parents=True)
+    (restricted / "source.cpp").write_text("int hidden;\n", encoding="utf-8")
+    (tree / "visible.cpp").write_text("int visible;\n", encoding="utf-8")
+    output = tmp_path / "inventory.json"
+    previous = b'{"previous": true}\n'
+    output.write_bytes(previous)
+
+    restricted.chmod(0)
+    try:
+        if os.access(restricted, os.R_OK):
+            pytest.skip("test user can list directories without read permission")
+        result = subprocess.run(
+            [sys.executable, str(INVENTORY_SCRIPT), str(tree), "--output", str(output)],
+            capture_output=True, timeout=15,
+        )
+    finally:
+        restricted.chmod(0o700)
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert b"cannot scan source tree" in result.stderr
+    assert b"restricted" in result.stderr
+    assert output.read_bytes() == previous

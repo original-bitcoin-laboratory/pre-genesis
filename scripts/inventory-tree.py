@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 
 CHUNK = 1024 * 1024
@@ -17,6 +18,10 @@ def sha256(path: Path) -> str:
         while block := f.read(CHUNK):
             h.update(block)
     return h.hexdigest()
+
+
+def raise_walk_error(error: OSError) -> None:
+    raise error
 
 
 def main() -> int:
@@ -31,9 +36,16 @@ def main() -> int:
 
     # A previous manifest may already exist inside the tree being inventoried.
     output = args.output.resolve()
+    paths = []
+    try:
+        for directory, _, filenames in os.walk(tree, onerror=raise_walk_error):
+            paths.extend(Path(directory) / filename for filename in filenames)
+    except OSError as error:
+        parser.exit(1, f"error: cannot scan source tree: {error}\n")
+
     entries = []
     # Compare path components as strings to keep the same order on every platform.
-    for path in sorted(tree.rglob("*"), key=lambda path: path.parts):
+    for path in sorted(paths, key=lambda path: path.parts):
         if not path.is_file() or path.resolve() == output:
             continue
         entries.append(
