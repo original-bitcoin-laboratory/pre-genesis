@@ -37,4 +37,4 @@ fetch "https://cdn.nakamotoinstitute.org/code/bitcoin-nov08.tgz" \
       "artifacts/nov08/bitcoin-nov08.tgz"
 
 echo
-echo "Artifacts acquired. Run: python scripts/verify-artifacts.py"
+echo "Artifacts acquired. Verify with python3 scripts/verify-artifacts.py"

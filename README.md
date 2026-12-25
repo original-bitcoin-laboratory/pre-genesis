@@ -22,9 +22,13 @@ the sibling `genesis` repo, Bitcoin v0.1.0).
 The checkout includes both November 2008 archives in `artifacts/nov08/`. Verify
 them against `manifests/EXPECTED_CHECKSUMS.json`.
 
+On Linux, macOS, or WSL, run the verifier from the repository root.
+
 ```bash
-python scripts/verify-artifacts.py
+python3 scripts/verify-artifacts.py
 ```
+
+In Windows PowerShell, run `python scripts/verify-artifacts.py` from the repository root.
 
 `make verify` runs the same check. Set `PYTHON` to select the interpreter for
 both `make verify` and `make test`.
