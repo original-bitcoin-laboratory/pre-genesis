@@ -16,12 +16,13 @@ LOCAL_MANIFEST: Final = ROOT / "manifests" / "LOCAL_SHA256SUMS"
 CHUNK: Final = 1024 * 1024
 
 
-def digest(path: Path, algorithm: str) -> str:
-    h = hashlib.new(algorithm)
+def digests(path: Path, algorithms: set[str]) -> dict[str, str]:
+    hashers = {algorithm: hashlib.new(algorithm) for algorithm in algorithms}
     with path.open("rb") as f:
         while block := f.read(CHUNK):
-            h.update(block)
-    return h.hexdigest()
+            for hasher in hashers.values():
+                hasher.update(block)
+    return {algorithm: hasher.hexdigest() for algorithm, hasher in hashers.items()}
 
 
 def main() -> int:
@@ -37,8 +38,10 @@ def main() -> int:
             continue
 
         print(f"VERIFY  {relative}")
-        for algorithm, expected in item["expected"].items():
-            actual = digest(path, algorithm)
+        expected_digests = item["expected"]
+        actual_digests = digests(path, expected_digests.keys() | {"sha256"})
+        for algorithm, expected in expected_digests.items():
+            actual = actual_digests[algorithm]
             state = "OK" if actual.lower() == expected.lower() else "FAIL"
             print(f"  {algorithm:<7} {state}  {actual}")
             if state != "OK":
@@ -46,7 +49,7 @@ def main() -> int:
                     f"MISMATCH {relative} {algorithm}: expected {expected}, got {actual}"
                 )
 
-        local_sha256.append((digest(path, "sha256"), relative.as_posix()))
+        local_sha256.append((actual_digests["sha256"], relative.as_posix()))
 
     if failures:
         print("\nVerification failed:", file=sys.stderr)

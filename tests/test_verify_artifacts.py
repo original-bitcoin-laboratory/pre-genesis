@@ -1,5 +1,7 @@
 import hashlib
+import io
 import json
+import runpy
 import shlex
 import shutil
 import subprocess
@@ -76,6 +78,28 @@ def test_successful_verification_refreshes_manifest(verification_repo):
     assert result.returncode == 0, result.stdout + result.stderr
     # Bytes, not text: read_text would turn CRLF back into LF and hide the line endings.
     assert manifest.read_bytes() == expected_manifest.encode("utf-8")
+
+
+def test_manifest_digest_comes_from_the_verified_read(verification_repo, monkeypatch):
+    root, expected_manifest = verification_repo
+    main = runpy.run_path(str(root / "scripts" / VERIFIER.name))["main"]
+    archive = (root / "first.bin").resolve()
+    real_open = Path.open
+    reads = 0
+
+    def open_with_replacement(path, mode="r", *args, **kwargs):
+        nonlocal reads
+        if path == archive and mode == "rb":
+            reads += 1
+            if reads > 1:
+                return io.BytesIO(b"replacement archive")
+        return real_open(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", open_with_replacement)
+
+    assert main() == 0
+    assert (root / MANIFEST).read_bytes() == expected_manifest.encode("utf-8")
+    assert reads == 1
 
 
 @pytest.mark.skipif(sys.platform == "win32" or not shutil.which("make"), reason="requires Make on Unix")
