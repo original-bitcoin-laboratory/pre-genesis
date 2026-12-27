@@ -12,12 +12,14 @@ from pathlib import Path
 CHUNK = 1024 * 1024
 
 
-def sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        while block := f.read(CHUNK):
-            h.update(block)
-    return h.hexdigest()
+def size_and_sha256(path: Path) -> tuple[int, str]:
+    size = 0
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        while block := source.read(CHUNK):
+            size += len(block)
+            digest.update(block)
+    return size, digest.hexdigest()
 
 
 def raise_walk_error(error: OSError) -> None:
@@ -48,11 +50,12 @@ def main() -> int:
     for path in sorted(paths, key=lambda path: path.parts):
         if not path.is_file() or path.resolve() == output:
             continue
+        size, digest = size_and_sha256(path)
         entries.append(
             {
                 "path": path.relative_to(tree).as_posix(),
-                "size": path.stat().st_size,
-                "sha256": sha256(path),
+                "size": size,
+                "sha256": digest,
             }
         )
 

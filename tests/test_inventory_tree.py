@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import runpy
 import subprocess
 import sys
 from pathlib import Path
@@ -60,6 +61,35 @@ def test_inventory_uses_case_sensitive_path_component_order(tmp_path):
 
     entries = json.loads(output.read_text(encoding="utf-8"))["files"]
     assert [entry["path"] for entry in entries] == expected
+
+
+def test_inventory_size_counts_the_same_bytes_as_the_digest(tmp_path, monkeypatch):
+    tree = tmp_path / "extracted"
+    tree.mkdir()
+    source = tree / "source.cpp"
+    source.write_bytes(b"old")
+    output = tmp_path / "inventory.json"
+    contents = b"updated source bytes"
+    original_open = Path.open
+
+    def open_updated_source(path, mode="r", *args, **kwargs):
+        if path == source and mode == "rb":
+            path.write_bytes(contents)
+        return original_open(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", open_updated_source)
+    monkeypatch.setattr(sys, "argv", [str(INVENTORY_SCRIPT), str(tree), "--output", str(output)])
+
+    with pytest.raises(SystemExit) as result:
+        runpy.run_path(str(INVENTORY_SCRIPT), run_name="__main__")
+
+    assert result.value.code == 0
+    entries = json.loads(output.read_text(encoding="utf-8"))["files"]
+    assert entries == [{
+        "path": "source.cpp",
+        "size": len(contents),
+        "sha256": hashlib.sha256(contents).hexdigest(),
+    }]
 
 
 @pytest.mark.skipif(os.name != "posix", reason="requires POSIX directory permissions")
