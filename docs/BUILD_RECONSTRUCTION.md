@@ -23,6 +23,13 @@ The commands create `extracted/` after the archive checks pass. If you already h
 verified source extracted there, run `bash scripts/build-reconstruction.sh` directly.
 The script exits successfully when the compiler reports the expected missing `headers.h`.
 
+To use another directory containing the extracted sources, pass its path.
+Relative paths are resolved from your current directory.
+
+```bash
+bash scripts/build-reconstruction.sh "/path/to/nov08-source"
+```
+
 After extraction, you can also
 [regenerate the file manifest and compare it with the committed copy](../inventory/SOURCE_INVENTORY.md#reproduce-the-file-manifest).
 
