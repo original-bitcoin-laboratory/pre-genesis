@@ -93,7 +93,11 @@ def test_inventory_size_counts_the_same_bytes_as_the_digest(tmp_path, monkeypatc
 
 
 @pytest.mark.skipif(os.name != "posix", reason="requires POSIX directory permissions")
-def test_inventory_leaves_the_manifest_untouched_when_a_directory_is_unreadable(tmp_path):
+@pytest.mark.parametrize(("mode", "message"), [
+    (0, b"cannot scan source tree"),
+    (0o400, b"cannot read source file"),
+], ids=["unreadable", "unsearchable"])
+def test_inventory_preserves_the_manifest_when_directory_access_is_incomplete(tmp_path, mode, message):
     tree = tmp_path / "extracted"
     restricted = tree / "restricted"
     restricted.mkdir(parents=True)
@@ -103,10 +107,10 @@ def test_inventory_leaves_the_manifest_untouched_when_a_directory_is_unreadable(
     previous = b'{"previous": true}\n'
     output.write_bytes(previous)
 
-    restricted.chmod(0)
+    restricted.chmod(mode)
     try:
-        if os.access(restricted, os.R_OK):
-            pytest.skip("test user can list directories without read permission")
+        if os.access(restricted, os.X_OK) or os.access(restricted, os.R_OK) != bool(mode & 0o400):
+            pytest.skip("test filesystem or user does not enforce the directory permissions")
         result = subprocess.run(
             [sys.executable, str(INVENTORY_SCRIPT), str(tree), "--output", str(output)],
             capture_output=True, timeout=15,
@@ -115,6 +119,25 @@ def test_inventory_leaves_the_manifest_untouched_when_a_directory_is_unreadable(
         restricted.chmod(0o700)
 
     assert result.returncode == 1, result.stdout + result.stderr
-    assert b"cannot scan source tree" in result.stderr
+    assert message in result.stderr
     assert b"restricted" in result.stderr
     assert output.read_bytes() == previous
+
+
+def test_inventory_skips_dangling_symlinks(tmp_path):
+    tree = tmp_path / "extracted"
+    tree.mkdir()
+    (tree / "source.cpp").write_text("int source;\n", encoding="utf-8")
+    try:
+        (tree / "dangling.cpp").symlink_to("missing.cpp")
+    except OSError as error:
+        pytest.skip(f"cannot create a symlink: {error}")
+    output = tmp_path / "inventory.json"
+
+    subprocess.run(
+        [sys.executable, str(INVENTORY_SCRIPT), str(tree), "--output", str(output)],
+        check=True, capture_output=True, timeout=15,
+    )
+
+    entries = json.loads(output.read_text(encoding="utf-8"))["files"]
+    assert [entry["path"] for entry in entries] == ["source.cpp"]

@@ -4,9 +4,11 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import json
 import os
+import stat
 from pathlib import Path
 
 CHUNK = 1024 * 1024
@@ -24,6 +26,17 @@ def size_and_sha256(path: Path) -> tuple[int, str]:
 
 def raise_walk_error(error: OSError) -> None:
     raise error
+
+
+def is_regular_file(path: Path) -> bool:
+    # Path.is_file() can hide I/O errors, including denied access.
+    try:
+        return stat.S_ISREG(path.stat().st_mode)
+    except OSError as error:
+        # A symlink without a resolvable target contributes no regular file.
+        if error.errno in (errno.ENOENT, errno.ENOTDIR, errno.ELOOP) and path.is_symlink():
+            return False
+        raise
 
 
 def main() -> int:
@@ -48,9 +61,12 @@ def main() -> int:
     entries = []
     # Compare path components as strings to keep the same order on every platform.
     for path in sorted(paths, key=lambda path: path.parts):
-        if not path.is_file() or path.resolve() == output:
-            continue
-        size, digest = size_and_sha256(path)
+        try:
+            if not is_regular_file(path) or path.resolve() == output:
+                continue
+            size, digest = size_and_sha256(path)
+        except OSError as error:
+            parser.exit(1, f"error: cannot read source file: {error}\n")
         entries.append(
             {
                 "path": path.relative_to(tree).as_posix(),
