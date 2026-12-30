@@ -3,14 +3,21 @@
 # the preview snapshot cannot compile standalone -- it #includes a headers.h it does not
 # ship, and references script/key/bignum units that are absent. NOT money.
 #
-# Requires a C++ compiler and the R0-verified archive extracted at ../extracted/.
+# Requires a C++ compiler and source from an R0-verified archive.
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SRC="$HERE/../extracted"
+if [ "$#" -gt 1 ]; then
+  printf 'Usage: %s [source-directory]\n' "${0##*/}" >&2
+  exit 2
+fi
+SRC="${1-$HERE/../extracted}"
 GXX="${GXX:-g++}"
 
 echo "== nov08 build-reconstruction =="
-if [ ! -d "$SRC" ]; then echo "!! extract the R0-verified nov08 archive at extracted/ first"; exit 2; fi
+if ! SRC="$(CDPATH= cd -- "$SRC" 2>/dev/null && pwd)"; then
+  printf '!! source directory not found or inaccessible: %s\n' "${1-$HERE/../extracted}" >&2
+  exit 2
+fi
 if ! command -v "$GXX" >/dev/null 2>&1; then
   printf '!! C++ compiler %s was not found\n' "$GXX" >&2
   exit 2
