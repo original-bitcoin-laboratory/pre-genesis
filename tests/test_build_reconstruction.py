@@ -40,8 +40,15 @@ def test_build_reconstruction_requires_a_missing_header_diagnostic(
         )
         compiler.chmod(0o755)
     result = subprocess.run(
-        ["bash", str(scripts / SCRIPT.name)],
-        env={**os.environ, "GXX": str(compiler), "DIAGNOSTIC": diagnostic, "COMPILER_STATUS": str(compiler_status)},
+        ["bash", f"scripts/{SCRIPT.name}"],
+        cwd=tmp_path,
+        env={
+            **os.environ,
+            "CDPATH": ".",
+            "GXX": str(compiler),
+            "DIAGNOSTIC": diagnostic,
+            "COMPILER_STATUS": str(compiler_status),
+        },
         capture_output=True,
         text=True,
         timeout=15,

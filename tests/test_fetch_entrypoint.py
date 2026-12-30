@@ -82,6 +82,7 @@ fi
         env={
             **os.environ,
             "PATH": f"{tmp_path}{os.pathsep}{path}",
+            "CDPATH": ".",
             "DOWNLOAD_MODE": mode,
             "OCCUPIED_OUTPUT": str(occupied_output),
         },

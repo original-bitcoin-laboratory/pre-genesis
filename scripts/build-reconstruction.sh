@@ -5,7 +5,7 @@
 #
 # Requires a C++ compiler and source from an R0-verified archive.
 set -u
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HERE="$(CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ "$#" -gt 1 ]; then
   printf 'Usage: %s [source-directory]\n' "${0##*/}" >&2
   exit 2
