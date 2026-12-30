@@ -80,6 +80,33 @@ def test_successful_verification_refreshes_manifest(verification_repo):
     assert manifest.read_bytes() == expected_manifest.encode("utf-8")
 
 
+@pytest.mark.parametrize("operation", ["stat", "open"])
+def test_unreadable_archive_does_not_hide_other_failures(
+    verification_repo, monkeypatch, capsys, operation,
+):
+    root, expected_manifest = verification_repo
+    manifest = root / MANIFEST
+    manifest.write_text(expected_manifest, encoding="utf-8")
+    before = manifest.read_bytes()
+    (root / "second.bin").write_bytes(b"changed archive")
+    archive = (root / "first.bin").resolve()
+    main = runpy.run_path(str(root / "scripts" / VERIFIER.name))["main"]
+    original = getattr(Path, operation)
+
+    def deny_archive(path, *args, **kwargs):
+        if path == archive:
+            raise PermissionError("test archive access denied")
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, operation, deny_archive)
+
+    assert main() == 1
+    errors = capsys.readouterr().err
+    assert "UNREADABLE first.bin: test archive access denied" in errors
+    assert "MISMATCH second.bin sha256" in errors
+    assert manifest.read_bytes() == before
+
+
 def test_manifest_digest_comes_from_the_verified_read(verification_repo, monkeypatch):
     root, expected_manifest = verification_repo
     main = runpy.run_path(str(root / "scripts" / VERIFIER.name))["main"]

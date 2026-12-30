@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import stat
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -33,13 +34,21 @@ def main() -> int:
     for item in registry["artifacts"]:
         relative = Path(item["path"])
         path = ROOT / relative
-        if not path.is_file():
+        try:
+            if not stat.S_ISREG(path.stat().st_mode):
+                failures.append(f"MISSING {relative}")
+                continue
+
+            print(f"VERIFY  {relative}")
+            expected_digests = item["expected"]
+            actual_digests = digests(path, expected_digests.keys() | {"sha256"})
+        except (FileNotFoundError, NotADirectoryError):
             failures.append(f"MISSING {relative}")
             continue
+        except OSError as exc:
+            failures.append(f"UNREADABLE {relative}: {exc.strerror or exc}")
+            continue
 
-        print(f"VERIFY  {relative}")
-        expected_digests = item["expected"]
-        actual_digests = digests(path, expected_digests.keys() | {"sha256"})
         for algorithm, expected in expected_digests.items():
             actual = actual_digests[algorithm]
             state = "OK" if actual.lower() == expected.lower() else "FAIL"
