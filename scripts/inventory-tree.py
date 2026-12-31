@@ -43,6 +43,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("tree", type=Path)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--root", help="manifest root label (defaults to the source directory name)")
     args = parser.parse_args()
 
     tree = args.tree.resolve()
@@ -75,7 +76,8 @@ def main() -> int:
             }
         )
 
-    payload = {"schema": 1, "root": tree.name, "file_count": len(entries), "files": entries}
+    root = tree.name if args.root is None else args.root
+    payload = {"schema": 1, "root": root, "file_count": len(entries), "files": entries}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     # LF on every platform, so the manifest's bytes do not depend on where it was generated.
     args.output.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8", newline="\n")
