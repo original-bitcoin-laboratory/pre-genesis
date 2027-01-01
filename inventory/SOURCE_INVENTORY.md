@@ -20,6 +20,10 @@ python3 scripts/inventory-tree.py extracted --output extracted/source-manifest.j
 byte for byte. The generated copy stays in `extracted/`, and the inventory script
 excludes that copy when run again.
 
+The manifest's `root` field is the name of the inventoried folder. If you extract
+the archive somewhere else, add `--root extracted` so the generated manifest can
+still match the committed one.
+
 ## The whole tree — 4 source units + readme (5,005 lines)
 
 | File | lines | Key classes | Role |

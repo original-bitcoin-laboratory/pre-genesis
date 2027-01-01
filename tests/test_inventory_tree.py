@@ -141,3 +141,21 @@ def test_inventory_skips_dangling_symlinks(tmp_path):
 
     entries = json.loads(output.read_text(encoding="utf-8"))["files"]
     assert [entry["path"] for entry in entries] == ["source.cpp"]
+
+
+@pytest.mark.parametrize(("extra", "label"), [
+    ([], "nov08-elsewhere"),
+    (["--root", "extracted"], "extracted"),
+], ids=["default", "custom"])
+def test_inventory_root_label(tmp_path, extra, label):
+    tree = tmp_path / "nov08-elsewhere"
+    tree.mkdir()
+    (tree / "main.cpp").write_bytes(b"int main;\n")
+    output = tmp_path / "inventory.json"
+
+    subprocess.run(
+        [sys.executable, str(INVENTORY_SCRIPT), str(tree), "--output", str(output), *extra],
+        check=True, capture_output=True, timeout=15,
+    )
+
+    assert json.loads(output.read_text(encoding="utf-8"))["root"] == label
